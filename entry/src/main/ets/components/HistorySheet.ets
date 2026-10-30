@@ -6,6 +6,7 @@
  * @date 2026
  */
 
+import { PreferenceConfigs } from '../utils/CalculatorConfigs';
 import { HistoryRepository, HistoryRecord } from '../database/HistoryRepository';
 import { UniversalHistoryList } from './common/UniversalHistoryList';
 import { LengthMetrics, router, SymbolGlyphModifier, TipsDialog } from '@kit.ArkUI';
@@ -19,6 +20,7 @@ import { createNavigationMaterial, createDialogMaterial } from '../utils/Immersi
 
 @Component
 export struct HistorySheet {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) @Watch('closeHelpDialog') immersiveMaterial: boolean = true;
   @Prop moduleType: string = 'scientific';
   @State refreshSignal: number = 0;
   @State hasData: boolean = true;
@@ -29,14 +31,29 @@ export struct HistorySheet {
   onClose?: () => void;
   onHistoryClick?: () => void;
 
-  // 帮助弹窗随抽屉组件持有，避免标题栏重建时重复创建控制器。
-  private helpDialogController: CustomDialogController = new CustomDialogController({
-    builder: this.helpDialogBuilder,
-    alignment: DialogAlignment.Center,
-    autoCancel: true,
-    cornerRadius: 32,
-    systemMaterial: createDialogMaterial()
-  });
+  private helpDialogController?: CustomDialogController;
+
+  private showHelpDialog(): void {
+    this.closeHelpDialog();
+    // 仅在打开时创建 Controller，标题栏重建不重复分配，材质也不会缓存旧偏好。
+    this.helpDialogController = new CustomDialogController({
+      builder: this.helpDialogBuilder,
+      alignment: DialogAlignment.Center,
+      autoCancel: true,
+      cornerRadius: 32,
+      systemMaterial: createDialogMaterial(this.immersiveMaterial)
+    });
+    this.helpDialogController.open();
+  }
+
+  private closeHelpDialog(): void {
+    this.helpDialogController?.close();
+    this.helpDialogController = undefined;
+  }
+
+  aboutToDisappear(): void {
+    this.closeHelpDialog();
+  }
 
   @Builder
   helpDialogBuilder() {
@@ -48,7 +65,7 @@ export struct HistorySheet {
       primaryButton: {
         value: '我知道了',
         action: () => {
-          this.helpDialogController.close();
+          this.closeHelpDialog();
         }
       }
     })
@@ -68,7 +85,7 @@ export struct HistorySheet {
       message: '确定要清空此模式下的所有历史记录吗？此操作无法撤销。',
       alignment: DialogAlignment.Bottom,
       offset: { dx: 0, dy: -280 },
-      systemMaterial: createDialogMaterial(),
+      systemMaterial: createDialogMaterial(this.immersiveMaterial),
       primaryButton: {
         value: '取消',
         action: () => {}
@@ -104,7 +121,7 @@ export struct HistorySheet {
       .backgroundColor(Color.Transparent)
       .accessibilityText('历史记录使用帮助')
       .onClick(() => {
-        this.helpDialogController.open();
+        this.showHelpDialog();
       })
     }
     .width('100%')
@@ -192,7 +209,7 @@ export struct HistorySheet {
             menuStyle: { iconColor: $r('sys.color.icon_primary') }
           }
         },
-        systemMaterialEffect: createNavigationMaterial()
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial)
       },
       enableComponentSafeArea: false
     })

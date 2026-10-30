@@ -5,7 +5,8 @@
  * @author StartYi
  * @date 2026/09/28 20:23
  */
-import { icon_backspace } from '../../../utils/CalculatorConfigs';
+import { createDefaultMaterial } from '../../../utils/ImmersiveMaterialUtils';
+import { PreferenceConfigs, icon_backspace } from '../../../utils/CalculatorConfigs';
 import { getCalculatorKeySemanticId } from '../../../utils/SemanticIds';
 import { KeyboardKeySurface } from '../../common/keyboard/KeyboardKeySurface';
 import { KeyboardKeyRole } from '../../common/keyboard/KeyboardKeyTypes';
@@ -40,6 +41,7 @@ function alternatives(key: string): string[] {
 // 渲染路径由页面选择；单键只管理输入回调、长按菜单和退格计时器。
 @Component
 export struct BaseKey {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @Prop keyText: string = '';
   @Prop immersive: boolean = false;
   @Prop available: boolean = true;
@@ -128,7 +130,9 @@ export struct BaseKey {
         .height('100%')
         .enabled(this.available)
         .opacity(this.available ? 1 : 0.3)
-        .bindContextMenu(this.MenuBuilder, ResponseType.LongPress)
+        .bindContextMenu(this.MenuBuilder, ResponseType.LongPress, {
+          systemMaterial: createDefaultMaterial(this.immersiveMaterial)
+        })
     } else {
       Stack() {
         this.Surface()

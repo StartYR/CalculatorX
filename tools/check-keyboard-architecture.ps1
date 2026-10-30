@@ -82,6 +82,10 @@ foreach ($modulePath in $renderModules) {
   if ($moduleText -notmatch '@StorageProp\(PreferenceConfigs\.KEY_KEY_IMMERSIVE_MATERIAL\)') {
     $errors.Add("键盘模块未订阅沉浸开关: $modulePath")
   }
+  if ($moduleText -notmatch '@StorageProp\(PreferenceConfigs\.KEY_IMMERSIVE_MATERIAL\)' -or
+      $moduleText -notmatch 'isKeyboardMaterialEnabled\(this\.keyImmersiveMaterial, this\.immersiveMaterial\)') {
+    $errors.Add("键盘模块未同时接入全局和键盘光感偏好: $modulePath")
+  }
   if ($moduleText -notmatch "if \(deviceInfo\.apiAvailable\('26\.0\.0'\)\)") {
     $errors.Add("键盘模块缺少直接 API 26 正向保护: $modulePath")
   }

@@ -5,6 +5,8 @@
  * @author StartYi
  * @date 2026/09/23 01:00
  */
+import { DefaultMaterialModifier } from '../../common/ImmersiveVisualModifiers';
+import { PreferenceConfigs } from '../../../utils/CalculatorConfigs';
 import { BaseConversionSession } from '../../../utils/base/BaseConversionSession';
 import { encodingRows, decodeEncoding, EncodingRow } from '../../../utils/base/IntegerEngine';
 import { FloatFormat, decodeFloat } from '../../../utils/base/IEEE754';
@@ -12,6 +14,7 @@ import { Natural } from '../../../utils/base/Natural';
 
 @Component
 export struct BaseInspector {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @Prop session: BaseConversionSession = new BaseConversionSession();
   @Prop panel: string = 'bits';
   onFlip: (index: number) => void = () => {};
@@ -74,6 +77,7 @@ export struct BaseInspector {
       Column({ space: 3 }) {
         Text(row.name + ' · ' + row.value).fontSize(12).fontColor($r('sys.color.font_secondary'))
         Text(row.bits).fontSize(13).fontFamily('monospace').copyOption(CopyOptions.LocalDevice)
+          .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
           .fontColor($r('sys.color.font_primary')).width('100%')
       }.alignItems(HorizontalAlign.Start).margin({ top: 10 })
     })
@@ -99,9 +103,11 @@ export struct BaseInspector {
     }.margin({ top: 8 })
     Text('尾数 F：' + decodeFloat(this.session.displayedFloatBits(), this.session.floatWidth).fraction)
       .fontSize(13).fontFamily('monospace').fontColor($r('sys.color.font_primary'))
-      .copyOption(CopyOptions.LocalDevice).margin({ top: 8 })
+      .copyOption(CopyOptions.LocalDevice)
+      .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial)).margin({ top: 8 })
     Text('精确解释：' + decodeFloat(this.session.displayedFloatBits(), this.session.floatWidth).exact)
-      .fontSize(13).fontColor($r('sys.color.font_secondary')).copyOption(CopyOptions.LocalDevice).margin({ top: 8 })
+      .fontSize(13).fontColor($r('sys.color.font_secondary')).copyOption(CopyOptions.LocalDevice)
+      .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial)).margin({ top: 8 })
     if (!decodeFloat(this.session.displayedFloatBits(), this.session.floatWidth).category.includes('NaN') &&
       decodeFloat(this.session.displayedFloatBits(), this.session.floatWidth).category !== '无穷') {
       Text('实际指数：' + decodeFloat(this.session.displayedFloatBits(), this.session.floatWidth).actualExponent +

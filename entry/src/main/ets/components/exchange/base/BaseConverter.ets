@@ -11,9 +11,9 @@ import pasteboard from '@ohos.pasteboard';
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 
-import { ImmersiveToolbarRowModifier } from '../../common/ImmersiveVisualModifiers';
+import { DefaultMaterialModifier, DefaultSelectMaterialModifier, ImmersiveToolbarRowModifier } from '../../common/ImmersiveVisualModifiers';
 import { ImmersiveSegmentedControl, ImmersiveSegmentOption } from '../../common/ImmersiveSegmentedControl';
-import { isKeyboardMaterialEnabled, createDialogMaterial } from '../../../utils/ImmersiveMaterialUtils';
+import { createDefaultMaterial, isKeyboardMaterialEnabled, createDialogMaterial } from '../../../utils/ImmersiveMaterialUtils';
 import { PreferenceConfigs } from '../../../utils/CalculatorConfigs';
 import { HapticUtils } from '../../../utils/HapticUtils';
 import { BaseConversionSession } from '../../../utils/base/BaseConversionSession';
@@ -68,8 +68,6 @@ const FLOAT_KEYS: string[] = [
   '1', '2', '3', '+', '-',
   '.', '0', '0', '±', '='
 ];
-
-const baseToolbarVisualModifier: ImmersiveToolbarRowModifier = new ImmersiveToolbarRowModifier();
 
 // 标签文字和选中态通过响应式属性更新，不能使用按值传参的 Builder 固定初始状态。
 @Component
@@ -175,6 +173,7 @@ struct BaseHelpDialog {
 
 @Component
 export struct BaseConverter {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) @Watch('closeHelpDialog') immersiveMaterial: boolean = true;
   @StorageProp(PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL) keyImmersiveMaterial: boolean = false;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
@@ -185,13 +184,7 @@ export struct BaseConverter {
   @State keyboardSlide: number = 0;
   @State restoreButtonMounted: boolean = false;
   @State private helpMode: string = 'numeric';
-  private helpDialogController: CustomDialogController = new CustomDialogController({
-    builder: BaseHelpDialog({ mode: $helpMode }),
-    alignment: DialogAlignment.Center,
-    autoCancel: true,
-    cornerRadius: 28,
-    systemMaterial: createDialogMaterial()
-  });
+  private helpDialogController?: CustomDialogController;
   private keyboardHiddenTarget: boolean = false;
   private keyboardAnimationRevision: number = 0;
   @State pageHeight: number = 700;
@@ -226,6 +219,7 @@ export struct BaseConverter {
   }
 
   aboutToDisappear(): void {
+    this.closeHelpDialog();
     this.keyboardAnimationRevision++;
     BaseConversionMemory.session = this.session.copy();
     getContext(this).eventHub.off('event_math_undo', this.undoHandler);
@@ -302,7 +296,7 @@ export struct BaseConverter {
   }
 
   private showPasteToast(message: string): void {
-    promptAction.showToast({ message: message, duration: 2000, bottom: 80 });
+    promptAction.showToast({ systemMaterial: createDefaultMaterial(this.immersiveMaterial), message: message, duration: 2000, bottom: 80 });
   }
 
   private pastePending: boolean = false;
@@ -461,6 +455,7 @@ export struct BaseConverter {
         }, (row: string, index: number) => index.toString() + ':' + row)
       }.layoutWeight(1)
       .bindContextMenu(this.copyMenuVisibleRadix === 2, this.RadixCopyMenu, {
+        systemMaterial: createDefaultMaterial(this.immersiveMaterial),
         onAppear: () => { HapticUtils.playVibration('select', this.hapticFeedback, this.vibrationCurve); },
         onDisappear: () => { this.copyMenuVisibleRadix = 0; }
       })
@@ -482,6 +477,7 @@ export struct BaseConverter {
       Text(this.value(radix)).fontFamily('monospace').fontSize(radix === 10 ? 19 : 15)
         .fontColor($r('sys.color.font_primary'))
         .bindContextMenu(this.copyMenuVisibleRadix === radix, this.RadixCopyMenu, {
+        systemMaterial: createDefaultMaterial(this.immersiveMaterial),
           onAppear: () => { HapticUtils.playVibration('select', this.hapticFeedback, this.vibrationCurve); },
           onDisappear: () => { this.copyMenuVisibleRadix = 0; }
         })
@@ -516,6 +512,7 @@ export struct BaseConverter {
         .fontSize(15)
         .fontColor($r('sys.color.font_primary'))
         .bindContextMenu(this.copyMenuVisibleRadix === radix, this.RadixCopyMenu, {
+        systemMaterial: createDefaultMaterial(this.immersiveMaterial),
           onAppear: () => { HapticUtils.playVibration('select', this.hapticFeedback, this.vibrationCurve); },
           onDisappear: () => { this.copyMenuVisibleRadix = 0; }
         })
@@ -544,6 +541,7 @@ export struct BaseConverter {
         .value(this.session.numeric.places.toString())
         .font({ size: 14 })
         .height(32)
+        .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
         .id('base.numeric.precision')
         .onSelect((index: number) => this.select(() => this.session.numeric.changePlaces(NUMERIC_PLACES[index])))
       Blank()
@@ -561,13 +559,28 @@ export struct BaseConverter {
   private showHelp(): void {
     // 帮助使用独立弹窗，不更改检查面板和键盘的当前状态。
     this.helpMode = this.session.mode;
+    this.closeHelpDialog();
+    // Controller 的配置在构造时固定，每次打开采样当前材质偏好。
+    this.helpDialogController = new CustomDialogController({
+      builder: BaseHelpDialog({ mode: $helpMode }),
+      alignment: DialogAlignment.Center,
+      autoCancel: true,
+      cornerRadius: 28,
+      systemMaterial: createDialogMaterial(this.immersiveMaterial)
+    });
     this.helpDialogController.open();
+  }
+
+  private closeHelpDialog(): void {
+    this.helpDialogController?.close();
+    this.helpDialogController = undefined;
   }
 
   @Builder
   private Toolbar() {
     Row({ space: 8 }) {
       ImmersiveSegmentedControl({
+        globalEnabled: this.immersiveMaterial,
         controlHeight: BASE_TOOLBAR_HEIGHT,
         slideDuration: BASE_SELECTION_SLIDE_DURATION,
         options: BASE_MODE_OPTIONS,
@@ -581,7 +594,7 @@ export struct BaseConverter {
             HapticUtils.playVibration('select', this.hapticFeedback, this.vibrationCurve);
             this.requestPaste();
           })
-      }.width(52).height(BASE_TOOLBAR_HEIGHT).borderRadius(BASE_TOOLBAR_HEIGHT / 2).attributeModifier(baseToolbarVisualModifier)
+      }.width(52).height(BASE_TOOLBAR_HEIGHT).borderRadius(BASE_TOOLBAR_HEIGHT / 2).attributeModifier(new ImmersiveToolbarRowModifier(this.immersiveMaterial))
       Row() {
         Button() {
           SymbolGlyph($r('sys.symbol.questionmark_circle'))
@@ -593,7 +606,7 @@ export struct BaseConverter {
           HapticUtils.playVibration('select', this.hapticFeedback, this.vibrationCurve);
           this.showHelp();
         })
-      }.width(BASE_TOOLBAR_HEIGHT).height(BASE_TOOLBAR_HEIGHT).borderRadius(BASE_TOOLBAR_HEIGHT / 2).attributeModifier(baseToolbarVisualModifier)
+      }.width(BASE_TOOLBAR_HEIGHT).height(BASE_TOOLBAR_HEIGHT).borderRadius(BASE_TOOLBAR_HEIGHT / 2).attributeModifier(new ImmersiveToolbarRowModifier(this.immersiveMaterial))
     }.width('100%').height(BASE_TOOLBAR_HEIGHT + BASE_TOOLBAR_SHADOW_GUTTER * 2)
     .padding({ left: 14, right: 14, top: BASE_TOOLBAR_SHADOW_GUTTER, bottom: BASE_TOOLBAR_SHADOW_GUTTER })
     .clip(false).hitTestBehavior(HitTestMode.Transparent)
@@ -633,7 +646,7 @@ export struct BaseConverter {
           .id('base.keyboard.show').accessibilityText('显示键盘并关闭展开面板')
           .onClick(() => this.restoreKeyboard())
       }.width(BASE_KEYBOARD_RESTORE_WIDTH).height(BASE_KEYBOARD_RESTORE_HEIGHT).borderRadius(BASE_KEYBOARD_RESTORE_HEIGHT / 2)
-      .attributeModifier(baseToolbarVisualModifier)
+      .attributeModifier(new ImmersiveToolbarRowModifier(this.immersiveMaterial))
     }.width('100%').height('100%').justifyContent(FlexAlign.Center)
     .padding(BASE_TOOLBAR_SHADOW_GUTTER).clip(false).hitTestBehavior(HitTestMode.Transparent)
   }
@@ -656,9 +669,11 @@ export struct BaseConverter {
     Row({ space: 6 }) {
       Select([{ value: '8 bit · BYTE' }, { value: '16 bit · WORD' }, { value: '32 bit · DWORD' }, { value: '64 bit · QWORD' }])
         .selected([8, 16, 32, 64].indexOf(this.session.width)).value(this.session.width + ' bit').font({ size: 14 }).height(34)
+        .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
         .id('base.width').onSelect((index: number) => this.select(() => this.session.changeWidth([8, 16, 32, 64][index])))
       // 两个选项直接选择解释方式；重复点击当前项不确认草稿或新增撤销记录。
       ImmersiveSegmentedControl({
+        globalEnabled: this.immersiveMaterial,
         controlHeight: BASE_TOOLBAR_HEIGHT,
         slideDuration: BASE_SELECTION_SLIDE_DURATION,
         options: BASE_SIGN_OPTIONS,
@@ -683,7 +698,8 @@ export struct BaseConverter {
           Scroll() {
             Text(this.session.mode === 'integer' ? this.session.expression : this.session.floatText)
               .fontSize(25).fontFamily('monospace').fontColor($r('sys.color.font_primary'))
-              .copyOption(CopyOptions.LocalDevice).maxLines(1).padding({ left: 8, right: 8 })
+              .copyOption(CopyOptions.LocalDevice)
+              .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial)).maxLines(1).padding({ left: 8, right: 8 })
           }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).height(40).width('100%').id('base.expression')
         }
         if (this.session.error.length > 0) {
@@ -740,6 +756,7 @@ export struct BaseConverter {
             Select([{ value: 'binary16' }, { value: 'binary32' }, { value: 'binary64' }])
               .selected([16, 32, 64].indexOf(this.session.floatWidth))
               .value('binary' + this.session.floatWidth).font({ size: 14 }).height(34)
+              .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
               .id('base.float.width')
               .onSelect((index: number) => this.select(() => this.session.changeFloatWidth([16, 32, 64][index])))
             Blank()
@@ -821,7 +838,7 @@ export struct BaseConverter {
       this.Display()
       Column() {
         if (deviceInfo.apiAvailable('26.0.0')) {
-          if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) { this.ImmersiveKeyboardLayout() }
+          if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) { this.ImmersiveKeyboardLayout() }
           else { this.LegacyKeyboardLayout() }
         } else { this.LegacyKeyboardLayout() }
       }.width('100%').height(this.keyboardHeight()).zIndex(2)
