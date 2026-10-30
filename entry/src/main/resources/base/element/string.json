@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "settings_immersive_material",
+      "value": "沉浸光感"
+    },
+    {
+      "name": "settings_immersive_material_description",
+      "value": "为界面启用沉浸光感。关闭后，键盘也使用经典外观。"
+    },
+    {
       "name": "permission_read_pasteboard_reason",
       "value": "用于在您点击粘贴时读取剪贴板文本，填入进制转换输入框"
     },

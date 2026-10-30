@@ -14,6 +14,7 @@ export class SemanticIds {
   static readonly NAV_SETTINGS = 'nav.settings';
   static readonly NAV_GRAPHING_EDIT = 'nav.graphing.edit';
   static readonly SETTINGS_KEY_IMMERSIVE_MATERIAL = 'settings.keyboard-immersive-material';
+  static readonly SETTINGS_IMMERSIVE_MATERIAL = 'settings.immersive-material';
 }
 
 const KEY_NAMES: Record<string, string> = {

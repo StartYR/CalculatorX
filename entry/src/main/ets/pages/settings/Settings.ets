@@ -28,9 +28,6 @@ import { createNavigationMaterial, createSheetMaterial } from '../../utils/Immer
 import { ImmersiveSelectMenuModifier } from '../../components/common/ImmersiveVisualModifiers';
 import deviceInfo from '@ohos.deviceInfo';
 
-const settingsSelectMenuMaterialModifier: ImmersiveSelectMenuModifier =
-  new ImmersiveSelectMenuModifier();
-
 // ==================== 底部半模态面板内容：数学公式样式选择 ====================
 @Component
 struct MathStyleSheet {
@@ -145,6 +142,7 @@ struct MathStyleSheet {
 @Entry
 @Component
 export struct Settings {
+  @StorageLink(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @StorageLink('isRad') isRad: boolean = PreferenceDefaults.IS_RAD;
   @StorageLink('hapticFeedback') hapticFeedback: boolean = true;
@@ -230,7 +228,7 @@ export struct Settings {
                   .value(this.isRad ? '弧度制 (Rad)' : '角度制 (Deg)')
                   .font({ size: 14 })
                   .fontColor($r('sys.color.font_primary'))
-                  .attributeModifier(settingsSelectMenuMaterialModifier)
+                  .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
                   .onSelect((index: number) => {
                     // 改变 UI 状态
                     this.isRad = (index === 1);
@@ -263,7 +261,7 @@ export struct Settings {
                   .value(this.answerOutputMode === 0 ? '自动模式' : '小数模式')
                   .font({ size: 14 })
                   .fontColor($r('sys.color.font_primary'))
-                  .attributeModifier(settingsSelectMenuMaterialModifier)
+                  .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
                   .onSelect((index: number) => {
                     // 改变 UI 状态
                     this.answerOutputMode = index;
@@ -458,7 +456,7 @@ export struct Settings {
                   .value(['记忆上次', '基础计算', '科学计算', '矩阵与向量', '函数图像', '方程求解', '统计分析', '单位转换', '进制转换', '汇率'][this.startupPageMode] || '记忆上次')
                   .font({ size: 14 })
                   .fontColor($r('sys.color.font_primary'))
-                  .attributeModifier(settingsSelectMenuMaterialModifier)
+                  .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
                   .onSelect((index: number) => {
                     this.startupPageMode = index;
                     PreferenceManager.set(PreferenceConfigs.KEY_STARTUP_PAGE, index);
@@ -491,7 +489,7 @@ export struct Settings {
                   .value(this.colorModeIndex === 0 ? '浅色' : this.colorModeIndex === 1 ? '深色' : '系统')
                   .font({ size: 14 })
                   .fontColor($r('sys.color.font_primary'))
-                  .attributeModifier(settingsSelectMenuMaterialModifier)
+                  .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
                   .onSelect((index: number) => {
 
                     // 改变 UI 状态
@@ -521,26 +519,57 @@ export struct Settings {
                     .fontSize(20)
                     .fontColor([$r('sys.color.icon_secondary')])
                     .margin({ right: 12 })
-                  Text('键盘沉浸光感')
+                  Text($r('app.string.settings_immersive_material'))
                     .fontSize(16)
                     .fontColor($r('sys.color.font_primary'))
                   Blank()
-                  Toggle({ type: ToggleType.Switch, isOn: this.keyImmersiveMaterial })
-                    .id(SemanticIds.SETTINGS_KEY_IMMERSIVE_MATERIAL)
-                    .accessibilityText(this.keyImmersiveMaterial ? '已开启' : '已关闭')
+                  Toggle({ type: ToggleType.Switch, isOn: this.immersiveMaterial })
+                    .id(SemanticIds.SETTINGS_IMMERSIVE_MATERIAL)
+                    .accessibilityText(this.immersiveMaterial ? '已开启' : '已关闭')
                     .onChange((isOn: boolean) => {
-                      this.keyImmersiveMaterial = isOn;
-                      PreferenceManager.set(PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL, isOn);
+                      // 总开关只改变生效状态，隐藏子选项时保留原来的键盘偏好。
+                      this.immersiveMaterial = isOn;
+                      PreferenceManager.set(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL, isOn);
                     })
                 }
                 .width('100%')
                 .padding({ left: 16, right: 16, top: 10, bottom: 5 })
 
-                Text('为所有计算键盘启用系统材质与触点光效。关闭后使用经典键盘。')
+                Text($r('app.string.settings_immersive_material_description'))
                   .fontSize(12)
                   .fontColor($r('sys.color.font_tertiary'))
                   .width('100%')
                   .padding({ left: 48, right: 8, top: 0, bottom: 14 })
+
+                if (this.immersiveMaterial) {
+                  ItemDivider()
+
+                  Row() {
+                    SymbolGlyph($r('sys.symbol.checkmark_lightbulb_max'))
+                      .fontSize(20)
+                      .fontColor([$r('sys.color.icon_secondary')])
+                      .margin({ right: 12 })
+                    Text('键盘沉浸光感')
+                      .fontSize(16)
+                      .fontColor($r('sys.color.font_primary'))
+                    Blank()
+                    Toggle({ type: ToggleType.Switch, isOn: this.keyImmersiveMaterial })
+                      .id(SemanticIds.SETTINGS_KEY_IMMERSIVE_MATERIAL)
+                      .accessibilityText(this.keyImmersiveMaterial ? '已开启' : '已关闭')
+                      .onChange((isOn: boolean) => {
+                        this.keyImmersiveMaterial = isOn;
+                        PreferenceManager.set(PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL, isOn);
+                      })
+                  }
+                  .width('100%')
+                  .padding({ left: 16, right: 16, top: 10, bottom: 5 })
+
+                  Text('为所有计算键盘启用系统材质与触点光效。关闭后使用经典键盘。')
+                    .fontSize(12)
+                    .fontColor($r('sys.color.font_tertiary'))
+                    .width('100%')
+                    .padding({ left: 48, right: 8, top: 0, bottom: 14 })
+                }
               }
 
               ItemDivider()
@@ -605,7 +634,7 @@ export struct Settings {
                         this.vibrationCurve === 2 ? '轻柔' : '厚重')
                     .font({ size: 14 })
                     .fontColor($r('sys.color.font_primary'))
-                    .attributeModifier(settingsSelectMenuMaterialModifier)
+                    .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
                     .onSelect((index: number) => {
                       // 改变 UI 状态
                       this.vibrationCurve = index;
@@ -729,7 +758,7 @@ export struct Settings {
           enableScrollEffect: true,
           scrollEffectType: ScrollEffectType.GRADIENT_BLUR,
         },
-        systemMaterialEffect: createNavigationMaterial(),
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial),
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false
@@ -738,7 +767,7 @@ export struct Settings {
       height: SheetSize.FIT_CONTENT, // 优雅所在：面板高度自适应内容，不占用全屏
       dragBar: true,                 // 顶部显示可拖拽的灰色小横条
       backgroundColor: $r('sys.color.background_secondary'), // 统一底色
-      systemMaterial: createSheetMaterial(),
+      systemMaterial: createSheetMaterial(this.immersiveMaterial),
       showClose: false               // 隐藏右上角默认关闭按钮，保持 UI 极简
     })
     .bindToScrollable([this.scrollerForScroll])

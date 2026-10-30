@@ -104,11 +104,30 @@ assert.equal(appStorage.get('isRad'), true);
 assert.equal(appStorage.get('decimalPrecision'), 6);
 assert.equal(appStorage.get('colorModeIndex'), 1);
 assert.equal(appStorage.get('lastUsedModule'), 'scientific');
+assert.equal(appStorage.get('immersiveMaterial'), true);
+assert.equal(appStorage.get('keyImmersiveMaterial'), false);
 assert.equal(cache.get('decimalPrecision'), 99);
 cache.set('isRad', false);
 cache.set('decimalPrecision', 16);
 manager.loadAllToAppStorage();
 assert.equal(appStorage.get('isRad'), false);
+
+// 总开关独立保存，关闭后再加载不清空用户的键盘偏好。
+manager.set('keyImmersiveMaterial', true);
+manager.set('immersiveMaterial', false);
+assert.equal((await manager.commit()).ok, true);
+manager.loadAllToAppStorage();
+assert.equal(appStorage.get('immersiveMaterial'), false);
+assert.equal(appStorage.get('keyImmersiveMaterial'), true);
+assert.equal(disk.get('immersiveMaterial'), false);
+manager.set('immersiveMaterial', true);
+await manager.commit();
+manager.loadAllToAppStorage();
+assert.equal(appStorage.get('keyImmersiveMaterial'), true);
+cache.set('immersiveMaterial', 'invalid');
+manager.loadAllToAppStorage();
+assert.equal(appStorage.get('immersiveMaterial'), true);
+assert.equal(cache.get('immersiveMaterial'), 'invalid');
 assert.equal(appStorage.get('decimalPrecision'), 16);
 
 // 后台必须先收集防抖窗口中的输入，回调异常不能阻止其他模块提交。

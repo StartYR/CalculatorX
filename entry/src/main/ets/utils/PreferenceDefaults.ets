@@ -26,6 +26,8 @@ export const PREFERENCE_SETTINGS: PreferenceSetting[] = [
   { key: PreferenceConfigs.KEY_IS_RAD, defaultValue: PreferenceDefaults.IS_RAD },
   { key: PreferenceConfigs.KEY_HAPTIC_FEEDBACK, defaultValue: true },
   { key: PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL, defaultValue: false },
+  // 存量用户保持界面材质，键盘偏好独立保留；总开关只控制最终生效状态。
+  { key: PreferenceConfigs.KEY_IMMERSIVE_MATERIAL, defaultValue: true },
   { key: PreferenceConfigs.KEY_VIBRATION_CURVE, defaultValue: 0, min: 0, max: 3 },
   { key: PreferenceConfigs.KEY_DECIMAL_PRECISION, defaultValue: PreferenceDefaults.DECIMAL_PRECISION, min: 0, max: 16 },
   { key: PreferenceConfigs.KEY_COLOR_MODE, defaultValue: 2, min: 0, max: 2 },
