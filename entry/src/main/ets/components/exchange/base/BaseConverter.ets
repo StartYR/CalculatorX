@@ -121,7 +121,7 @@ struct IntegerFlag {
 @CustomDialog
 struct BaseHelpDialog {
   controller?: CustomDialogController;
-  @Link mode: string;
+  @Prop mode: string = 'numeric';
 
   private title(): string {
     return (this.mode === 'numeric' ? '数值' : this.mode === 'integer' ? '整数' : 'IEEE 754') + '帮助';
@@ -560,9 +560,9 @@ export struct BaseConverter {
     // 帮助使用独立弹窗，不更改检查面板和键盘的当前状态。
     this.helpMode = this.session.mode;
     this.closeHelpDialog();
-    // Controller 的配置在构造时固定，每次打开采样当前材质偏好。
+    // 每次打开采样模式与材质；动态构造中的参数使用单向传值，避免 $ 绑定残留为未定义变量。
     this.helpDialogController = new CustomDialogController({
-      builder: BaseHelpDialog({ mode: $helpMode }),
+      builder: BaseHelpDialog({ mode: this.helpMode }),
       alignment: DialogAlignment.Center,
       autoCancel: true,
       cornerRadius: 28,
