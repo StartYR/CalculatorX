@@ -25,7 +25,7 @@ import Logger from '../../utils/Logger'
 import { GroupHeader, ItemDivider, MenuButton, MenuGroup } from '../../components/common/MenuComponents';
 import { SemanticIds } from '../../utils/SemanticIds';
 import { createNavigationMaterial, createSheetMaterial } from '../../utils/ImmersiveMaterialUtils';
-import { ImmersiveSelectMenuModifier } from '../../components/common/ImmersiveVisualModifiers';
+import { DefaultMaterialModifier, ImmersiveSelectMenuModifier } from '../../components/common/ImmersiveVisualModifiers';
 import deviceInfo from '@ohos.deviceInfo';
 
 // ==================== 底部半模态面板内容：数学公式样式选择 ====================
@@ -307,6 +307,7 @@ export struct Settings {
                     step: 1,
                     style: SliderStyle.InSet
                   })
+                    .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
                     .id('settings.decimal-precision')
                     .accessibilityText(`${this.decimalPrecision}`)
                     .width('100%')
@@ -524,6 +525,7 @@ export struct Settings {
                     .fontColor($r('sys.color.font_primary'))
                   Blank()
                   Toggle({ type: ToggleType.Switch, isOn: this.immersiveMaterial })
+                    .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
                     .id(SemanticIds.SETTINGS_IMMERSIVE_MATERIAL)
                     .accessibilityText(this.immersiveMaterial ? '已开启' : '已关闭')
                     .onChange((isOn: boolean) => {
@@ -554,6 +556,7 @@ export struct Settings {
                       .fontColor($r('sys.color.font_primary'))
                     Blank()
                     Toggle({ type: ToggleType.Switch, isOn: this.keyImmersiveMaterial })
+                      .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
                       .id(SemanticIds.SETTINGS_KEY_IMMERSIVE_MATERIAL)
                       .accessibilityText(this.keyImmersiveMaterial ? '已开启' : '已关闭')
                       .onChange((isOn: boolean) => {
@@ -585,6 +588,7 @@ export struct Settings {
                   .fontColor($r('sys.color.font_primary'))
                 Blank()
                 Toggle({ type: ToggleType.Switch, isOn: this.hapticFeedback })
+                  .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
                   .id('settings.haptic-feedback')
                   .accessibilityText(this.hapticFeedback ? 'true' : 'false')
                   .onChange((isOn: boolean) => {

@@ -6,6 +6,7 @@
  * @date 2026/8/19 23:35
  */
 
+import { PreferenceConfigs } from '../../../utils/CalculatorConfigs';
 import { createNavigationMaterial } from '../../../utils/ImmersiveMaterialUtils';
 import Logger from '../../../utils/Logger';
 import { CURRENCY_WHITELIST, CURRENCY_MAP, CurrencyInfo } from './CurrencyData';
@@ -17,9 +18,7 @@ import {
   HdsNavigationTitleMode,
   ScrollEffectType
 } from '@kit.UIDesignKit';
-import { ImmersiveSearchModifier } from '../../common/ImmersiveVisualModifiers';
-
-const currencySearchVisualModifier: ImmersiveSearchModifier = new ImmersiveSearchModifier();
+import { DefaultMaterialModifier, ImmersiveSearchModifier } from '../../common/ImmersiveVisualModifiers';
 
 // 定义分组数据接口
 class CurrencyGroup {
@@ -38,6 +37,7 @@ const POPULAR_CURRENCIES: string[] = ['USD', 'EUR', 'CNY', 'GBP', 'JPY', 'HKD', 
 // ==================== 独立组件 ====================
 @Component
 export struct CurrencySelector {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   // ---------------------------------------------------------
   // 1. 父子通信接口 (Props & Callbacks)
   // ---------------------------------------------------------
@@ -171,7 +171,7 @@ export struct CurrencySelector {
       Search({ placeholder: '搜索货币代码或名称...', value: $$this.searchQuery })
         .width('100%')
         .height(40)
-        .attributeModifier(currencySearchVisualModifier)
+        .attributeModifier(new ImmersiveSearchModifier(this.immersiveMaterial))
         .onChange((val: string) => {
           this.searchQuery = val.toUpperCase();
         })
@@ -370,6 +370,7 @@ export struct CurrencySelector {
             .popupPosition({ x: 48, y: 0 })    // 气泡向左偏移，防止被手指遮挡
             .selectedBackgroundColor($r('sys.color.background_emphasize')) // 选中项底色
             .selectedColor(Color.White)        // 选中项文字颜色
+            .attributeModifier(new DefaultMaterialModifier(this.immersiveMaterial))
             .popupColor($r('sys.color.font_emphasize'))          // 气泡文字颜色
             .onSelect((index: number) => {
               // 手按索引条，列表跟随跳转
@@ -409,7 +410,7 @@ export struct CurrencySelector {
             titleStyle: { mainTitleColor: $r('sys.color.font_primary') }
           }
         },
-        systemMaterialEffect: createNavigationMaterial()
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial)
       },
       enableComponentSafeArea: false
     })

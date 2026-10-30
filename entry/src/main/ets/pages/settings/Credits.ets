@@ -6,6 +6,7 @@
  * @date 2026
  */
 
+import { PreferenceConfigs } from '../../utils/CalculatorConfigs';
 import router from '@ohos.router';
 import common from '@ohos.app.ability.common';
 import { MenuGroup, MenuButton, ItemDivider } from '../../components/common/MenuComponents';
@@ -35,6 +36,7 @@ const creditsList: CreditItem[] = [
 @Entry
 @Component
 struct Credits {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   private scrollerForScroll: Scroller = new Scroller();
   private context = getContext(this) as common.UIAbilityContext;
 
@@ -96,7 +98,7 @@ struct Credits {
       },
       style: {
         scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.GRADIENT_BLUR },
-        systemMaterialEffect: createNavigationMaterial()
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial)
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false

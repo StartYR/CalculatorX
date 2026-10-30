@@ -20,7 +20,7 @@ import { CurrencySelector } from './CurrencySelector';
 import promptAction from '@ohos.promptAction';
 import connection from '@ohos.net.connection';
 import curves from '@ohos.curves';
-import { createSheetMaterial } from '../../../utils/ImmersiveMaterialUtils';
+import { createDefaultMaterial, createSheetMaterial } from '../../../utils/ImmersiveMaterialUtils';
 import { SaveScheduler } from '../../../utils/SaveScheduler';
 import { ExchangeMemory, normalizeExchangeUser, normalizeExchangeRates,
   normalizeExchangeCache, exchangeCacheValid } from './ExchangeSnapshot';
@@ -29,6 +29,7 @@ import type { ExchangeUserSnapshot, ExchangeCacheSnapshot } from './ExchangeSnap
 // ==================== 主组件 ====================
 @Component
 export struct ExchangeRate {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   // ---------------------------------------------------------
   // 1. 状态管理与变量声明 (State & Properties)
   // ---------------------------------------------------------
@@ -316,7 +317,7 @@ export struct ExchangeRate {
       this.isUpdateFailed = true;
       this.isUpdateSuccess = false;
       if (toastMsg) {
-        promptAction.showToast({
+        promptAction.showToast({ systemMaterial: createDefaultMaterial(this.immersiveMaterial),
           message: toastMsg,
           duration: 2500,
           bottom: '270vp'
@@ -867,7 +868,7 @@ export struct ExchangeRate {
     // ✅ 精简后的半模态窗口调用点
     .bindSheet($$this.isSelectorShow, this.SelectorSheetBuilder(), {
       height: SheetSize.LARGE,
-      systemMaterial: createSheetMaterial()
+      systemMaterial: createSheetMaterial(this.immersiveMaterial)
     })
   }
 }

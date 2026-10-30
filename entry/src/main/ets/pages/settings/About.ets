@@ -6,6 +6,7 @@
  * @date 2026
  */
 
+import { PreferenceConfigs } from '../../utils/CalculatorConfigs';
 import router from '@ohos.router';
 import common from '@ohos.app.ability.common'; // 用于获取上下文以启动外部应用
 import { GroupHeader, ItemDivider, MenuButton, MenuGroup } from '../../components/common/MenuComponents';
@@ -89,6 +90,7 @@ struct CreditsDialog {
 @Entry
 @Component
 struct About {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
 
   // 定义版本号状态变量
@@ -278,7 +280,7 @@ struct About {
           enableScrollEffect: true,
           scrollEffectType: ScrollEffectType.GRADIENT_BLUR,
         },
-        systemMaterialEffect: createNavigationMaterial(),
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial),
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false

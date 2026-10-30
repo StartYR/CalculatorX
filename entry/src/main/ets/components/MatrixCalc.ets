@@ -150,6 +150,7 @@ struct MatrixKeyItem {
 
 @Component
 export struct MatrixCalc {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @StorageProp('vibrationCurve') vibrationCurve: number = 0;
   @StorageProp('hapticFeedback') hapticFeedback: boolean = true;
@@ -305,7 +306,7 @@ export struct MatrixCalc {
 
   build() {
     if (deviceInfo.apiAvailable('26.0.0')) {
-      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
         this.ImmersiveMatrixLayout()
       } else {
         this.LegacyMatrixLayout()

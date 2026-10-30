@@ -38,6 +38,14 @@ export function isKeyboardMaterialEnabled(keyboardEnabled: boolean, globalEnable
   return isImmersiveMaterialEnabled(globalEnabled) && keyboardEnabled;
 }
 
+/** 保留系统默认样式的入口（如 Toast 和原生菜单），关闭时不能返回 undefined。 */
+export function createDefaultMaterial(globalEnabled: boolean): uiMaterial.Material | undefined {
+  if (deviceInfo.apiAvailable('26.0.0')) {
+    if (!globalEnabled) return uiMaterial.Material.empty;
+  }
+  return undefined;
+}
+
 /** HDS 自适应材质自 API 23 可用，沿用系统降级；关闭时显式使用 NONE。 */
 export function createNavigationMaterial(globalEnabled: boolean = true): SystemMaterialParams {
   return {

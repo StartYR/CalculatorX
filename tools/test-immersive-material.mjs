@@ -52,6 +52,7 @@ for (const version of [23, 24, 25, 26]) {
         version >= 26 && globalEnabled && keyboardEnabled);
     }
     assert.equal(material.isImmersiveMaterialEnabled(globalEnabled), version >= 26 && globalEnabled);
+    assert.equal(material.createDefaultMaterial(globalEnabled), version >= 26 && !globalEnabled ? emptyMaterial : undefined);
     assert.deepEqual(material.createNavigationMaterial(globalEnabled),
       { materialType: globalEnabled ? 100 : 0, materialLevel: 10 });
     for (const create of factories) {
@@ -115,10 +116,24 @@ for (const Modifier of [modifiers.ImmersiveToolbarRowModifier, modifiers.Immersi
   }
 }
 const menu = attributeRecorder();
+const defaultSurface = attributeRecorder();
 apiVersion = 23;
+new modifiers.DefaultMaterialModifier(false).applyNormalAttribute(defaultSurface.instance);
+assert.deepEqual(defaultSurface.values, {});
 new modifiers.ImmersiveSelectMenuModifier().applyNormalAttribute(menu.instance);
 assert.deepEqual(menu.values, {});
 apiVersion = 26;
+new modifiers.DefaultMaterialModifier(false).applyNormalAttribute(defaultSurface.instance);
+assert.equal(defaultSurface.values.systemMaterial, emptyMaterial);
+new modifiers.DefaultMaterialModifier(true).applyNormalAttribute(defaultSurface.instance);
+assert.equal(defaultSurface.values.systemMaterial, undefined);
 new modifiers.ImmersiveSelectMenuModifier(false).applyNormalAttribute(menu.instance);
 assert.equal(menu.values.menuSystemMaterial, emptyMaterial);
+assert.equal(menu.values.systemMaterial, emptyMaterial);
+new modifiers.DefaultSelectMaterialModifier(false).applyNormalAttribute(menu.instance);
+assert.equal(menu.values.menuSystemMaterial, emptyMaterial);
+assert.equal(menu.values.systemMaterial, emptyMaterial);
+new modifiers.DefaultSelectMaterialModifier(true).applyNormalAttribute(menu.instance);
+assert.equal(menu.values.menuSystemMaterial, undefined);
+assert.equal(menu.values.systemMaterial, undefined);
 console.log('Immersive policy, API 23–26 fallback, explicit disable, cache and visual transition checks passed.');

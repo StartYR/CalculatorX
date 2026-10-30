@@ -6,6 +6,7 @@
  * @date 2026
  */
 
+import { PreferenceConfigs } from '../utils/CalculatorConfigs';
 import Logger from '../utils/Logger'
 import { SemanticIds } from '../utils/SemanticIds';
 import { ImmersiveToolbarButtonModifier } from './common/ImmersiveVisualModifiers';
@@ -30,10 +31,9 @@ enum TopBarTrailingAction {
   EDIT
 }
 
-const topBarButtonVisualModifier: ImmersiveToolbarButtonModifier = new ImmersiveToolbarButtonModifier();
-
 @Component
 export struct TopBar {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @Prop isShift: boolean = false;
   @Prop isRad: boolean = false;
@@ -77,7 +77,7 @@ export struct TopBar {
         .height(32)
         .id(SemanticIds.NAV_SIDEBAR_OPEN)
         .accessibilityText('打开导航菜单')
-        .attributeModifier(topBarButtonVisualModifier)
+        .attributeModifier(new ImmersiveToolbarButtonModifier(this.immersiveMaterial))
         .onClick(() => { if (this.onMenuClick) this.onMenuClick(); })
         if (this.showUndoRedo()) {
           // 2. 撤销按钮
@@ -90,7 +90,7 @@ export struct TopBar {
           .height(32)
           .id(SemanticIds.NAV_UNDO)
           .accessibilityText('撤销')
-          .attributeModifier(topBarButtonVisualModifier)
+          .attributeModifier(new ImmersiveToolbarButtonModifier(this.immersiveMaterial))
           .onClick(() => {
             if (this.onUndoClick) this.onUndoClick();
           })
@@ -149,7 +149,7 @@ export struct TopBar {
           .height(32)
           .id(SemanticIds.NAV_REDO)
           .accessibilityText('重做')
-          .attributeModifier(topBarButtonVisualModifier)
+          .attributeModifier(new ImmersiveToolbarButtonModifier(this.immersiveMaterial))
           .onClick(() => {
             if (this.onRedoClick) this.onRedoClick();
           })
@@ -165,7 +165,7 @@ export struct TopBar {
           .height(32)
           .id(SemanticIds.NAV_GRAPHING_EDIT)
           .accessibilityText('编辑函数')
-          .attributeModifier(topBarButtonVisualModifier)
+          .attributeModifier(new ImmersiveToolbarButtonModifier(this.immersiveMaterial))
           .onClick(() => {
             // 抛出全局事件，通知 GraphingCalc 唤起面板
             Logger.info('[TopBar] 打开编辑面板');
@@ -182,7 +182,7 @@ export struct TopBar {
           .height(32)
           .id(SemanticIds.NAV_HISTORY_SHEET)
           .accessibilityText('历史记录')
-          .attributeModifier(topBarButtonVisualModifier)
+          .attributeModifier(new ImmersiveToolbarButtonModifier(this.immersiveMaterial))
           .onClick(() => { if (this.onHistoryClick) this.onHistoryClick(); })
         } else {
           // 与左侧菜单按钮等宽，确保没有右侧操作时标题仍保持居中

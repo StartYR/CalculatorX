@@ -8,7 +8,7 @@
 
 import { display } from '@kit.ArkUI'; // 用于获取屏幕宽度
 import { HapticUtils } from '../../utils/HapticUtils';
-import { icon_power2, icon_sqrtx, icon_sqrt3 } from '../../utils/CalculatorConfigs';
+import { PreferenceConfigs, icon_power2, icon_sqrtx, icon_sqrt3 } from '../../utils/CalculatorConfigs';
 import { getCalculatorKeySemanticId } from '../../utils/SemanticIds';
 import { createMenuMaterial } from '../../utils/ImmersiveMaterialUtils';
 
@@ -66,6 +66,7 @@ const NATIVE_MENU_REGISTRY: Record<string, MenuItem[]> = {
 // ================= 纯手势逻辑组件 =================
 @Component
 export struct KeyGestureWrapper {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   // --- 核心参数 ---
   actionId: string = '';
   targetBtn: string | Resource = '';
@@ -201,7 +202,7 @@ export struct KeyGestureWrapper {
       }
     })
     .bindContextMenu(this.isNativeMenuShow, this.NativeMenuBuilder, {
-      systemMaterial: createMenuMaterial(),
+      systemMaterial: createMenuMaterial(this.immersiveMaterial),
       onDisappear: () => { this.isNativeMenuShow = false; }
     })
     .onTouch((event: TouchEvent) => {

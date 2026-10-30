@@ -50,6 +50,7 @@ interface IndexSemanticState {
 @Entry
 @Component
 struct Index {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageProp('isRad') isRad: boolean = true;
@@ -120,7 +121,7 @@ struct Index {
         height: '75%',
         dragBar: true,
         backgroundColor: $r('sys.color.background_secondary'),
-        systemMaterial: createSheetMaterial(),
+        systemMaterial: createSheetMaterial(this.immersiveMaterial),
         showClose: false
       })
   }

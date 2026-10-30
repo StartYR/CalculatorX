@@ -237,6 +237,7 @@ export const domainButtons: Array<string | Resource> = [
 
 @Component
 export struct DomainKeyboard {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   // 占位状态，用于满足 BottomKeyItem 对 @Link isShift 的要求
   @State private isShift: boolean = false;
   @StorageProp(PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL) keyImmersiveMaterial: boolean = false;
@@ -330,7 +331,7 @@ export struct DomainKeyboard {
 
   build() {
     if (deviceInfo.apiAvailable('26.0.0')) {
-      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
         this.ImmersiveDomainKeyboardLayout()
       } else {
         this.LegacyDomainKeyboardBuilder()

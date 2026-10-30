@@ -224,6 +224,7 @@ struct BottomKeyItem {
 // ================= 方程求解器主外壳 =================
 @Component
 export struct EquationSolver {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @StorageProp('vibrationCurve') vibrationCurve: number = 0;
   @StorageProp('activeBubbleId') activeBubbleId: string = '';
@@ -372,7 +373,7 @@ export struct EquationSolver {
 
   build() {
     if (deviceInfo.apiAvailable('26.0.0')) {
-      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
         this.ImmersiveEquationLayout()
       } else {
         this.LegacyEquationLayout()

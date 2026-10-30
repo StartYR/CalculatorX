@@ -6,6 +6,7 @@
  * @date 2026
  */
 
+import { PreferenceConfigs } from '../../utils/CalculatorConfigs';
 import router from '@ohos.router';
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import {
@@ -19,7 +20,7 @@ import {
 import { SymbolGlyphModifier, promptAction } from '@kit.ArkUI';
 import Logger from '../../utils/Logger'
 import { SemanticIds } from '../../utils/SemanticIds';
-import { createNavigationMaterial, createDialogMaterial } from '../../utils/ImmersiveMaterialUtils';
+import { createDefaultMaterial, createNavigationMaterial, createDialogMaterial } from '../../utils/ImmersiveMaterialUtils';
 
 import pasteboard from '@ohos.pasteboard'; // 剪贴板
 
@@ -37,6 +38,7 @@ interface TabItemConfig {
 @Entry
 @Component
 export struct HistoryManager {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   private controller: HdsTabsController = new HdsTabsController();
 
@@ -108,7 +110,7 @@ export struct HistoryManager {
         : `确定要清空【${currentTitle}】历史记录吗？\n此操作无法撤销。`,
       alignment: DialogAlignment.Bottom,
       offset: { dx: 0, dy: -280 },
-      systemMaterial: createDialogMaterial(),
+      systemMaterial: createDialogMaterial(this.immersiveMaterial),
       primaryButton: {
         value: '取消',
         action: () => {}
@@ -153,7 +155,7 @@ export struct HistoryManager {
         if (textToCopy) {
           const pasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, textToCopy);
           pasteboard.getSystemPasteboard().setData(pasteData).then(() => {
-            promptAction.showToast({
+            promptAction.showToast({ systemMaterial: createDefaultMaterial(this.immersiveMaterial),
               message: insertType === 'input' ? '已复制表达式' : '已复制结果',
               duration: 2000,
               bottom: 80
@@ -186,7 +188,7 @@ export struct HistoryManager {
     .barPosition(BarPosition.End)
     .barFloatingStyle({
       barBottomMargin: 24,
-      systemMaterialEffect: createNavigationMaterial()
+      systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial)
     })
     .height('100%')
     .width('100%')
@@ -207,7 +209,7 @@ export struct HistoryManager {
       },
       style: {
         scrollEffectOpts: { enableScrollEffect: true, scrollEffectType: ScrollEffectType.GRADIENT_BLUR },
-        systemMaterialEffect: createNavigationMaterial()
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial)
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false

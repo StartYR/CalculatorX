@@ -6,6 +6,7 @@
  * @date 2026/6/30 01:37
  */
 
+import { PreferenceConfigs } from '../utils/CalculatorConfigs';
 import router from '@ohos.router';
 import webview from '@ohos.web.webview';
 import {
@@ -19,6 +20,7 @@ import { createNavigationMaterial } from '../utils/ImmersiveMaterialUtils';
 @Entry
 @Component
 struct HelpDocs {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
 
   // 原生滚动控制器，用于向 HdsNavigation 传递滚动视差
@@ -92,7 +94,7 @@ struct HelpDocs {
           enableScrollEffect: true,
           scrollEffectType: ScrollEffectType.GRADIENT_BLUR,
         },
-        systemMaterialEffect: createNavigationMaterial(),
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial),
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false

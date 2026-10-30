@@ -5,6 +5,7 @@
 * * @author StartYi
  * @date 2026
  */
+import { PreferenceConfigs } from '../utils/CalculatorConfigs';
 import router from '@ohos.router';
 import webview from '@ohos.web.webview';
 import {
@@ -18,6 +19,7 @@ import { createNavigationMaterial } from '../utils/ImmersiveMaterialUtils';
 @Entry
 @Component
 struct DocViewer {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @StorageProp('navBarHeight') navBarHeight: number = 0;
   @State pageTitle: string = '加载中...';
   @State pageUrl: string = 'https://calcx.startyi.com';
@@ -65,7 +67,7 @@ struct DocViewer {
           enableScrollEffect: true,
           scrollEffectType: ScrollEffectType.GRADIENT_BLUR,
         },
-        systemMaterialEffect: createNavigationMaterial(),
+        systemMaterialEffect: createNavigationMaterial(this.immersiveMaterial),
       },
       avoidLayoutSafeArea: true,
       enableComponentSafeArea: false

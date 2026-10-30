@@ -112,6 +112,7 @@ export struct FunctionTypeDialog {
 // ==================== 主编辑面板组件 ====================
 @Component
 export struct GraphingEditSheet {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   @Link functionList: GraphFunctionItem[];
   @Link activeIndex: number;
   @Link activeSubTarget: number; // 焦点追踪：0为主表达式，1为第二表达式
@@ -625,7 +626,7 @@ export struct GraphingEditSheet {
   @Builder
   private GraphingKeyboardDockBuilder() {
     if (deviceInfo.apiAvailable('26.0.0')) {
-      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
         this.ImmersiveGraphingKeyboardLayout()
       } else {
         this.LegacyGraphingKeyboardBuilder()

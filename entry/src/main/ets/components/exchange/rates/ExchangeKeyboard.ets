@@ -83,6 +83,7 @@ export struct BottomKeyItem {
 // ==================== 底部键盘主组件 ====================
 @Component
 export struct ExchangeKeyboard {
+  @StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL) immersiveMaterial: boolean = true;
   onKeyPress: (btn: string | Resource) => void = () => {};
 
   @StorageProp('navBarHeight') navBarHeight: number = 0;
@@ -171,7 +172,7 @@ export struct ExchangeKeyboard {
 
   build() {
     if (deviceInfo.apiAvailable('26.0.0')) {
-      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+      if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
         this.ImmersiveKeyboardLayout()
       } else {
         this.LegacyKeyboardBuilder()
