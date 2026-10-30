@@ -25,6 +25,8 @@ TopBar 与进制工具栏使用不同的 Modifier，分别保留原有传统毛�
 
 `undefined` 表示恢复组件默认材质，不能当作 API 26 的关闭值。键盘工厂在读取缓存前判断关闭状态，避免复用材质绕过开关。关闭不会删除缓存或改写键盘偏好。
 
+`createDefaultMaterial(globalEnabled)` 用于 Toast、默认上下文菜单等原本由系统选择材质的入口：开启时返回 `undefined` 保持默认行为，API 26 关闭时返回 `Material.empty`。`DefaultMaterialModifier` 将同一策略应用于默认材质组件；`DefaultSelectMaterialModifier` 同时控制 Select 本体和下拉菜单。关闭含义与接口独立性见[官方说明](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/arkts-immersive-light-sense-enable)。
+
 HDS 导航栏和底部栏通过 `createNavigationMaterial(globalEnabled)` 创建 `SystemMaterialParams`。HDS 的这组接口从 API 23 可用：开启时保持原来的 `ADAPTIVE`，由系统选择效果；关闭时返回 `MaterialType.NONE`。它与 API 26 的 ArkUI 材质不能混用同一类型或同一低版本判断。
 
 ## 调用与布局边界
@@ -40,7 +42,7 @@ HDS 导航栏和底部栏通过 `createNavigationMaterial(globalEnabled)` 创建
 
 以上是各自组件属性链的独立示例，不应全部应用于同一个组件。响应式状态变化时应传入新值构造 Modifier；不要在各页面共享一个可变 Modifier 实例。没有开关状态的固定用途可复用默认实例。
 
-Modifier 在 API 26 关闭材质后恢复传统外观，重新开启前清除传统描边、阴影或模糊，防止两套效果残留叠加。Select 适配器仅控制展开菜单，不改变 Select 本体。
+Modifier 在 API 26 关闭材质后恢复传统外观，重新开启前清除传统描边、阴影或模糊，防止两套效果残留叠加。`ImmersiveSelectMenuModifier` 开启时让 Select 本体沿用系统默认样式、菜单使用厚款材质，关闭时同时清除本体和菜单的材质。普通模糊、阴影以及胶囊滑动动画不属于光感开关的关闭范围。
 
 `ImmersiveSegmentedControl` 接收以下参数：
 
@@ -56,19 +58,26 @@ Modifier 在 API 26 关闭材质后恢复传统外观，重新开启前清除传
 
 新 API 的构造与属性调用必须置于直接的正向 `deviceInfo.apiAvailable('26.0.0')` 分支。`isImmersiveMaterialEnabled` 与 `isKeyboardMaterialEnabled` 只用于布局/状态选择，不能代替新 API 调用处的静态兼容保护。
 
-## 后续全局设置的接入契约
+## 全局设置与响应式接入
 
-当前没有新增全局设置、Preferences 键或 AppStorage 键。所有可选 `globalEnabled` 参数默认 `true`，维持现有行为；现有“键盘沉浸光感”偏好默认值不变。
+API 26.0.0 及以上的设置页显示“沉浸光感”。只有全局开启时，才显示“键盘沉浸光感”子选项。API 23–25 不展示这两项设置，ArkUI 光感路径仍完整回退；HDS 保留 API 23 起支持的材质策略。
 
-未来增加全局设置时，装配层负责响应式订阅并将值传入公共入口：
+| 偏好 | 键 | 默认值 |
+| --- | --- | --- |
+| 全局沉浸光感 | `PreferenceConfigs.KEY_IMMERSIVE_MATERIAL` / `immersiveMaterial` | `true` |
+| 键盘沉浸光感 | `PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL` / `keyImmersiveMaterial` | `false` |
 
-1. 普通界面材质与 Modifier 接收全局值；HDS 调用也必须传入，不能只覆盖 ArkUI `systemMaterial`。
-2. 键盘路径使用 `isKeyboardMaterialEnabled(keyboardEnabled, globalEnabled)`，其结果是系统支持、全局允许、键盘偏好三者同时满足。布局入口依旧保留直接 API 保护。
-3. 关闭全局后隐藏键盘设置项，但不改写键盘偏好；重新打开时恢复原选择。
-4. 全局偏好沿用现有 Preferences → AppStorage → 响应式订阅路径，不由材质工厂读写存储，不增加第二套状态机制。
-5. 菜单、Sheet、对话框应在打开时使用最新策略。长期持有的 `CustomDialogController` 当前在构造时创建选项，后续接入设置时必须同步处理其生命周期，不能仅修改工厂默认值或缓存一个旧布尔值。已打开浮层的更新/关闭重开策略也须在该功能中明确实现和验收。
+全局缺失键默认开启以保持升级后的既有外观，不迁移或覆盖原键盘偏好。`PreferenceDefaults` 统一定义默认值与类型校验，`PreferenceManager.loadAllToAppStorage()` 在启动时注入；设置页通过 `@StorageLink` 更新响应式值并写入 Preferences。读取失败或异常值按现有设置机制回退，不把默认值自动覆盖写回磁盘。
 
-因此当前完成的是公共接口与回退能力的准备，尚未提供可在运行时关闭整套应用光感的全局状态接线。后续仍需修改设置、启动与界面装配层；公共视觉组件无需再复制兼容分支。
+装配层的调用约束：
+
+1. 各页面/模块通过 `@StorageProp(KEY_IMMERSIVE_MATERIAL)` 订阅全局值，显式传入材质工厂、Modifier、胶囊控件和 HDS 配置。不缓存模块级固定 Modifier，也不由工厂读写 AppStorage。
+2. 全部 8 个键盘布局入口使用 `isKeyboardMaterialEnabled(keyboardEnabled, globalEnabled)`，系统支持、全局开启和键盘偏好三者同时满足才启用。保留直接 API 保护及模块自己的完整容器，业务状态和键盘升降规则不变。
+3. 关闭全局后隐藏键盘子项，但不改写键盘偏好；重新开启恢复原选择。开启全局、关闭键盘时，其他界面的光感继续生效。
+4. 原生提示、菜单和警告弹窗按调用时的最新状态创建；绑定式 Sheet/菜单将响应式值传入选项。
+5. 进制帮助和历史帮助的 `CustomDialogController` 每次打开时创建，避免构造时固定旧偏好。全局状态变化或所属组件销毁时关闭现有帮助窗，下一次打开使用新材质，不自动重开或修改会话内容。
+
+新接入点必须传入响应式全局值，不能遗漏参数而依赖默认 `true`。系统材质的真实更新、原生文字菜单和索引气泡效果仍需设备验收；宿主测试只能证明策略和属性调用。
 
 ## 验证
 

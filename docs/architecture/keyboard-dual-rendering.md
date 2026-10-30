@@ -2,19 +2,21 @@
 
 CalculatorX 长期保留传统键盘与 API 26 沉浸光感键盘。两条路径共享按键数据和业务行为，并在按键表面、系统支持的容器和模块渲染入口处明确分层。
 
-## 1. 路径选择与键盘开关
+## 1. 路径选择与两级开关
 
-设置页只在 API 26 及以上显示“键盘沉浸光感”开关。开关保存到 `PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL`，发布默认值为 `false`。各键盘模块通过 `@StorageProp` 订阅该值，因此设置变化会触发当前键盘重新选择路径。
+设置页在 API 26 及以上显示“沉浸光感”总开关，默认开启；全局开启时显示“键盘沉浸光感”子开关，后者保存到 `PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL`，默认值为 `false`。各键盘模块订阅两项偏好，任一变化都会重新选择路径。关闭全局不会清空键盘偏好。
 
 模块渲染入口统一采用直接的正向 API 判断：
 
 ```ts
+@StorageProp(PreferenceConfigs.KEY_IMMERSIVE_MATERIAL)
+immersiveMaterial: boolean = true;
 @StorageProp(PreferenceConfigs.KEY_KEY_IMMERSIVE_MATERIAL)
 keyImmersiveMaterial: boolean = false;
 
 build() {
   if (deviceInfo.apiAvailable('26.0.0')) {
-    if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial)) {
+    if (isKeyboardMaterialEnabled(this.keyImmersiveMaterial, this.immersiveMaterial)) {
       this.ImmersiveLayout()
     } else {
       this.LegacyLayout()
@@ -25,9 +27,9 @@ build() {
 }
 ```
 
-开关只控制计算键盘。TopBar、Sheet、菜单、搜索框和弹窗继续使用各自的材质策略。
+键盘子开关只控制计算键盘；总开关同时控制 TopBar、Sheet、菜单、搜索框和弹窗等界面的材质。
 
-`isKeyboardMaterialEnabled` 从 `ImmersiveMaterialUtils.ets` 导入，其第二个可选参数 `globalEnabled` 默认 `true`。后续全局光感设置接入时将响应式全局值传入，形成“系统支持且全局开启且键盘开启”的路径选择；当前尚未增加全局设置或持久化键。材质、表面和接入契约见[沉浸光感公共层](immersive-material.md)。
+`isKeyboardMaterialEnabled` 从 `ImmersiveMaterialUtils.ets` 导入。虽然第二个参数默认 `true`，应用布局入口必须显式传入全局值，避免遗漏总开关。材质、表面和接入契约见[沉浸光感公共层](immersive-material.md)。
 
 ### 1.1 传统键盘调用链
 
@@ -113,7 +115,7 @@ KeyboardKeySurface({
 - Shift 状态机、触感、连续删除和长按候选；
 - `KeyGestureWrapper`、气泡层级与菜单；
 - 公式区、列表、焦点、Sheet 和展开收起动画；
-- `KEY_KEY_IMMERSIVE_MATERIAL` 的响应式订阅，以及最外层 API 版本与路径选择。
+- `KEY_IMMERSIVE_MATERIAL` 和 `KEY_KEY_IMMERSIVE_MATERIAL` 的响应式订阅，以及最外层 API 版本与路径选择。
 
 每个键盘模块必须持有完整的传统容器与沉浸容器，并在自己的 `build()` 或键盘挂载 Builder 中直接选择路径。完整布局不得作为 `@BuilderParam` 传给另一个组件，也不得恢复已删除的 `KeyboardRenderSwitch`、`PageKeyboardHost` 或 `DockedKeyboardHost`。
 
@@ -126,7 +128,7 @@ KeyboardKeySurface({
 3. 把 Action、触感和复杂手势留在模块中；使用 `KeyGestureWrapper` 的模块应由包装器继续持有手势。
 4. 先实现共享的按键内容 Builder，并用 `immersive: boolean` 把当前路径传到 `KeyItem`。
 5. 在模块内实现完整传统容器和完整沉浸容器；沉浸容器使用横向、不可滚动、无切换动画的单 Tab `Tabs`。
-6. 在模块渲染入口订阅 `KEY_KEY_IMMERSIVE_MATERIAL`，在直接的 `if (deviceInfo.apiAvailable('26.0.0'))` 正向分支内通过 `isKeyboardMaterialEnabled` 选择路径。
+6. 在模块渲染入口订阅全局及键盘两项偏好，在直接的 `if (deviceInfo.apiAvailable('26.0.0'))` 正向分支内通过 `isKeyboardMaterialEnabled` 选择路径。
 7. 模块不得直接导入 `createKeyboardMaterial()`。
 8. 将新键盘加入 `tools/check-keyboard-architecture.ps1` 的模块清单。
 9. 运行结构检查、语义单元测试和主包 debug 构建，再分别完成 API 26 双开关状态与 API 23 真机验证。

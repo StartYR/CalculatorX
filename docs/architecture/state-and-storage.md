@@ -63,6 +63,8 @@ CalculatorX 不使用第三方状态管理库，而是按生命周期和作用�
 | `vibrationCurve` | number | HapticUtils |
 | `decimalPrecision` | number | FormulaScreen |
 | `colorModeIndex` | number | 全局主题和 Canvas |
+| `immersiveMaterial` | boolean | 界面材质与全部键盘布局入口 |
+| `keyImmersiveMaterial` | boolean | 各键盘布局入口，受全局光感开关约束 |
 | `answerOutputMode` | number | FormulaScreen |
 | `navBarHeight` | number | 需要底部安全区的组件 |
 | `activeBubbleId` | string | 各键盘 GridItem |
@@ -106,6 +108,8 @@ CalculatorX 不使用第三方状态管理库，而是按生命周期和作用�
 | `KEY_COMBINATION_SELECT` | 1 | 五种组合数样式 |
 | `KEY_PERMUTATION_SELECT` | 1 | 五种排列数样式 |
 | `KEY_HAPTIC_FEEDBACK` | true | 振动总开关 |
+| `KEY_IMMERSIVE_MATERIAL` | true | 光感总开关；缺失时保持既有界面外观 |
+| `KEY_KEY_IMMERSIVE_MATERIAL` | false | 键盘光感偏好；总开关关闭时仍保留原值 |
 | `KEY_STARTUP_PAGE` | 0 | 上次使用或指定模块 |
 | `KEY_LAST_USED_MODULE` | `scientific` | 上次模块 ID |
 | `KEY_GRAPHING_FUNCTIONS` | `[]` | 函数列表 JSON |
