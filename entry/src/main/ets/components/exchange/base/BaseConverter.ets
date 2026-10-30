@@ -11,7 +11,7 @@ import pasteboard from '@ohos.pasteboard';
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 
-import { DefaultMaterialModifier, DefaultSelectMaterialModifier, ImmersiveToolbarRowModifier } from '../../common/ImmersiveVisualModifiers';
+import { DefaultMaterialModifier, ImmersiveSelectMenuModifier, ImmersiveToolbarRowModifier } from '../../common/ImmersiveVisualModifiers';
 import { ImmersiveSegmentedControl, ImmersiveSegmentOption } from '../../common/ImmersiveSegmentedControl';
 import { createDefaultMaterial, isKeyboardMaterialEnabled, createDialogMaterial } from '../../../utils/ImmersiveMaterialUtils';
 import { PreferenceConfigs } from '../../../utils/CalculatorConfigs';
@@ -541,7 +541,7 @@ export struct BaseConverter {
         .value(this.session.numeric.places.toString())
         .font({ size: 14 })
         .height(32)
-        .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
+        .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
         .id('base.numeric.precision')
         .onSelect((index: number) => this.select(() => this.session.numeric.changePlaces(NUMERIC_PLACES[index])))
       Blank()
@@ -669,7 +669,7 @@ export struct BaseConverter {
     Row({ space: 6 }) {
       Select([{ value: '8 bit · BYTE' }, { value: '16 bit · WORD' }, { value: '32 bit · DWORD' }, { value: '64 bit · QWORD' }])
         .selected([8, 16, 32, 64].indexOf(this.session.width)).value(this.session.width + ' bit').font({ size: 14 }).height(34)
-        .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
+        .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
         .id('base.width').onSelect((index: number) => this.select(() => this.session.changeWidth([8, 16, 32, 64][index])))
       // 两个选项直接选择解释方式；重复点击当前项不确认草稿或新增撤销记录。
       ImmersiveSegmentedControl({
@@ -756,7 +756,7 @@ export struct BaseConverter {
             Select([{ value: 'binary16' }, { value: 'binary32' }, { value: 'binary64' }])
               .selected([16, 32, 64].indexOf(this.session.floatWidth))
               .value('binary' + this.session.floatWidth).font({ size: 14 }).height(34)
-              .attributeModifier(new DefaultSelectMaterialModifier(this.immersiveMaterial))
+              .attributeModifier(new ImmersiveSelectMenuModifier(this.immersiveMaterial))
               .id('base.float.width')
               .onSelect((index: number) => this.select(() => this.session.changeFloatWidth([16, 32, 64][index])))
             Blank()
