@@ -6,7 +6,7 @@
     },
     {
       "name": "settings_immersive_material_description",
-      "value": "为界面启用沉浸光感。关闭后，键盘也使用经典外观。"
+      "value": "为全局界面启用沉浸光感。"
     },
     {
       "name": "permission_read_pasteboard_reason",
