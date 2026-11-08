@@ -61,50 +61,63 @@ jobs:
           set -euo pipefail
           git clone --bare "https://github.com/${GITHUB_REPOSITORY}.git" repository.git
 
-      - name: Show README notice on mirrors
+      - name: Prepare mirror worktree
         run: |
           set -euo pipefail
 
           # 始终基于 GitHub main 创建镜像专属提交，避免积累历史。
           git -C repository.git worktree add --detach ../mirror-worktree refs/heads/main
+
+      - name: Generate repository stats card
+        id: stats
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2
+        with:
+          card: pin
+          options: username=StartYR&repo=CalculatorX&theme=transparent&show_owner=true&description_lines_count=1
+          path: mirror-worktree/docs/image/github-stats.generated.svg
+          token: ${{ github.token }}
+          # 使用固定 Action 中已锁定的 core 依赖，避免另行安装浮动版本。
+          core_version: ""
+          fail_on_error: "true"
+
+      - name: Show README notice on mirrors
+        env:
+          STATS_GENERATION_OUTCOME: ${{ steps.stats.outcome }}
+        run: |
+          set -euo pipefail
+
           cd mirror-worktree
           source_sha="$(git rev-parse HEAD)"
 
-          # 统计服务不可用时使用静态卡片，避免阻塞镜像同步。
           mkdir -p docs/image
-          stats_file="$(mktemp)"
-          trap 'rm -f "$stats_file"' EXIT
-          if ! curl --fail --location --silent --show-error \
-            --retry 2 --retry-delay 3 --connect-timeout 10 --max-time 25 \
-            'https://github-readme-stats.vercel.app/api/pin/?username=StartYR&repo=CalculatorX&theme=transparent&show_owner=true&description_lines_count=1&cache_seconds=21600' \
-            --output "$stats_file"; then
-            echo '::warning::统计卡片下载失败，将使用静态备用卡片继续同步'
-            # 丢弃失败请求的残留内容，防止误用截断的 SVG。
-            rm -f "$stats_file"
-          fi
 
-          python3 - "$stats_file" <<'PY'
+          python3 - <<'PY'
+          import os
           import re
-          import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          # 只有通过校验的下载结果才能进入镜像提交。
-          download_path = Path(sys.argv[1])
+          # 只有成功生成且通过校验的卡片才能进入镜像提交。
+          generated_path = Path("docs/image/github-stats.generated.svg")
           svg = None
-          if download_path.exists():
-              candidate = download_path.read_bytes()
+          if os.environ["STATS_GENERATION_OUTCOME"] == "success" and generated_path.exists():
+              candidate = generated_path.read_bytes()
               try:
                   if not (1024 <= len(candidate) <= 200_000):
                       raise ValueError("统计卡片 SVG 文件大小异常")
                   root = ET.fromstring(candidate)
                   if root.tag != "{http://www.w3.org/2000/svg}svg" or b"CalculatorX" not in candidate:
-                      raise ValueError("下载内容不是预期的 CalculatorX SVG 卡片")
+                      raise ValueError("生成内容不是预期的 CalculatorX SVG 卡片")
                   if any(message in candidate for message in (b"Could not fetch", b"Something went wrong")):
-                      raise ValueError("统计卡片服务返回错误信息")
+                      raise ValueError("统计卡片包含生成错误信息")
                   svg = candidate
               except (ET.ParseError, ValueError) as exc:
                   print(f"::warning::统计卡片校验失败，将使用静态备用卡片继续同步: {exc}")
+          else:
+              print("::warning::统计卡片生成失败或文件缺失，将使用静态备用卡片继续同步")
+          generated_path.unlink(missing_ok=True)
 
           # 备用卡片不包含统计数值，避免把服务故障显示为零或过期数据。
           if svg is None:
