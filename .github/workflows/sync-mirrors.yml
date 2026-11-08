@@ -70,31 +70,57 @@ jobs:
           cd mirror-worktree
           source_sha="$(git rev-parse HEAD)"
 
-          # 下载统计卡片到镜像仓库内部；请求失败时不推送不完整的镜像。
+          # 统计服务不可用时使用静态卡片，避免阻塞镜像同步。
           mkdir -p docs/image
-          curl --fail --location --silent --show-error \
+          stats_file="$(mktemp)"
+          trap 'rm -f "$stats_file"' EXIT
+          if ! curl --fail --location --silent --show-error \
             --retry 2 --retry-delay 3 --connect-timeout 10 --max-time 25 \
             'https://github-readme-stats.vercel.app/api/pin/?username=StartYR&repo=CalculatorX&theme=transparent&show_owner=true&description_lines_count=1&cache_seconds=21600' \
-            --output docs/image/github-stats.svg
+            --output "$stats_file"; then
+            echo '::warning::统计卡片下载失败，将使用静态备用卡片继续同步'
+            # 丢弃失败请求的残留内容，防止误用截断的 SVG。
+            rm -f "$stats_file"
+          fi
 
-          python3 - <<'PY'
+          python3 - "$stats_file" <<'PY'
           import re
+          import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          # 检查下载内容，防止服务端错误页面被保存为 SVG。
-          svg_path = Path("docs/image/github-stats.svg")
-          svg = svg_path.read_bytes()
-          if not (1024 <= len(svg) <= 200_000):
-              raise SystemExit("统计卡片 SVG 文件大小异常")
-          try:
-              root = ET.fromstring(svg)
-          except ET.ParseError as exc:
-              raise SystemExit(f"统计卡片 SVG 解析失败: {exc}") from exc
-          if root.tag != "{http://www.w3.org/2000/svg}svg" or b"CalculatorX" not in svg:
-              raise SystemExit("下载内容不是预期的 CalculatorX SVG 卡片")
-          if any(message in svg for message in (b"Could not fetch", b"Something went wrong")):
-              raise SystemExit("统计卡片服务返回错误信息")
+          # 只有通过校验的下载结果才能进入镜像提交。
+          download_path = Path(sys.argv[1])
+          svg = None
+          if download_path.exists():
+              candidate = download_path.read_bytes()
+              try:
+                  if not (1024 <= len(candidate) <= 200_000):
+                      raise ValueError("统计卡片 SVG 文件大小异常")
+                  root = ET.fromstring(candidate)
+                  if root.tag != "{http://www.w3.org/2000/svg}svg" or b"CalculatorX" not in candidate:
+                      raise ValueError("下载内容不是预期的 CalculatorX SVG 卡片")
+                  if any(message in candidate for message in (b"Could not fetch", b"Something went wrong")):
+                      raise ValueError("统计卡片服务返回错误信息")
+                  svg = candidate
+              except (ET.ParseError, ValueError) as exc:
+                  print(f"::warning::统计卡片校验失败，将使用静态备用卡片继续同步: {exc}")
+
+          # 备用卡片不包含统计数值，避免把服务故障显示为零或过期数据。
+          if svg is None:
+              svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="460" height="140" viewBox="0 0 460 140"
+            role="img" aria-labelledby="title description">
+            <title id="title">StartYR/CalculatorX</title>
+            <desc id="description">Repository statistics are temporarily unavailable. View the repository on GitHub.</desc>
+            <rect x="0.5" y="0.5" width="459" height="139" rx="8" fill="#fff" stroke="#d0d7de"/>
+            <g font-family="Arial, sans-serif">
+              <text x="24" y="38" font-size="18" font-weight="bold" fill="#0969da">StartYR/CalculatorX</text>
+              <text x="24" y="70" font-size="13" fill="#57606a">Repository statistics are temporarily unavailable.</text>
+              <text x="24" y="110" font-size="14" fill="#0969da">View repository on GitHub &#8594;</text>
+            </g>
+          </svg>
+          '''
+          Path("docs/image/github-stats.svg").write_bytes(svg)
 
           readme_path = Path("README.md")
           content = readme_path.read_bytes()
